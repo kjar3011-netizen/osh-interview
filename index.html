@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>굴뚝 너머 안전보건 | 구술면접 트레이너</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+        body {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .pulse-ring {
+            animation: pulse-ring 1.5s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-slate-900 text-white px-4 py-3.5 shadow-md sticky top-0 z-20">
+        <div class="max-w-3xl mx-auto flex justify-between items-center">
+            <div>
+                <span class="text-xs text-emerald-400 font-semibold tracking-wider">기술사 · 지도사 면접 대비</span>
+                <h1 class="text-lg font-bold leading-tight">굴뚝 너머 안전보건 구술연습</h1>
+            </div>
+            <div class="flex items-center gap-2">
+                <span id="totalBadge" class="text-xs bg-slate-800 text-slate-300 px-2.5 py-1.5 rounded-lg font-medium">
+                    로딩 중...
+                </span>
+                <button onclick="toggleBlindMode()" id="blindBtn" class="text-xs bg-indigo-600 hover:bg-indigo-500 px-2.5 py-1.5 rounded-lg font-medium transition">
+                    블라인드: OFF
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-3xl w-full mx-auto p-4 flex flex-col gap-4">
+
+        <!-- Filter & Navigation Bar -->
+        <div class="bg-white rounded-xl p-3 shadow-sm border border-slate-200 flex flex-col gap-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+                    <select id="episodeFilter" onchange="onFilterChange()" class="bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs sm:text-sm rounded-lg p-2 font-bold">
+                        <option value="ALL">전체 편수</option>
+                    </select>
+                    <select id="questionSelect" onchange="selectQuestion(this.value)" class="bg-slate-50 border border-slate-300 text-slate-800 text-xs sm:text-sm rounded-lg focus:ring-indigo-500 focus:border-indigo-500 p-2 flex-1 min-w-[140px] font-medium">
+                    </select>
+                </div>
+                <div class="flex items-center gap-1.5 text-xs font-semibold">
+                    <button onclick="randomQuestion()" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-700 font-bold" title="랜덤 출제">
+                        🎲 랜덤
+                    </button>
+                    <button onclick="toggleWeakOnly()" id="weakFilterBtn" class="bg-slate-100 text-slate-600 px-2.5 py-1.5 rounded-lg hover:bg-amber-100">
+                        ★ 취약만
+                    </button>
+                    <span id="progressBadge" class="bg-slate-900 text-white px-2.5 py-1.5 rounded-lg font-mono">0 / 0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Question Card -->
+        <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 relative">
+            <div class="flex justify-between items-start mb-3">
+                <div class="flex items-center gap-1.5">
+                    <span id="episodeTag" class="inline-block bg-slate-800 text-white text-xs font-bold px-2.5 py-1 rounded-full">
+                        1편
+                    </span>
+                    <span id="categoryTag" class="inline-block bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-full">
+                        노출기준
+                    </span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="toggleWeakMark()" id="starBtn" class="text-xl text-slate-300 hover:text-amber-400 transition" title="취약 문제 표시">
+                        ★
+                    </button>
+                    <button onclick="speakQuestion()" class="flex items-center gap-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold px-3 py-1.5 rounded-full transition">
+                        🔊 질문 듣기
+                    </button>
+                </div>
+            </div>
+
+            <div id="questionBox" class="min-h-[72px] flex items-center">
+                <h2 id="questionText" class="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+                    문제 데이터를 불러오는 중입니다...
+                </h2>
+            </div>
+
+            <!-- Timer & Controls -->
+            <div class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="bg-slate-900 text-white px-3.5 py-1.5 rounded-xl font-mono text-lg font-bold tracking-wider" id="timerDisplay">
+                        01:30
+                    </div>
+                    <button onclick="toggleTimer()" id="timerBtn" class="text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-800 px-3 py-2 rounded-lg transition">
+                        타이머 시작
+                    </button>
+                    <button onclick="resetTimer()" class="text-xs font-medium text-slate-500 hover:text-slate-800 underline">
+                        초기화
+                    </button>
+                </div>
+
+                <button onclick="toggleRecording()" id="recordBtn" class="flex items-center gap-2 bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold px-4 py-2.5 rounded-xl shadow-sm transition">
+                    <span id="micIcon">🎙️</span>
+                    <span id="recordBtnText">구술 답변 시작</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- STT Live Transcript & Keyword Scoring -->
+        <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+            <div class="flex justify-between items-center mb-2">
+                <h3 class="text-sm font-bold text-slate-700 flex items-center gap-1.5">
+                    🗣️ 내 구술 답변 (음성 인식 결과)
+                </h3>
+                <button onclick="clearTranscript()" class="text-xs text-slate-400 hover:text-slate-600">내용 지우기</button>
+            </div>
+            <textarea id="transcriptArea" rows="4" placeholder="'구술 답변 시작' 버튼을 누르고 면접관에게 설명하듯 답변해 보세요. (직접 타이핑 수정도 가능합니다)" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm text-slate-800 focus:outline-none focus:border-indigo-500 leading-relaxed"></textarea>
+
+            <!-- Keyword Matching Result -->
+            <div class="mt-3">
+                <div class="flex justify-between items-center mb-1.5">
+                    <span class="text-xs font-bold text-slate-600">필수 핵심 키워드 적중률</span>
+                    <span id="scoreText" class="text-xs font-extrabold text-indigo-600">0 / 0 (0%)</span>
+                </div>
+                <div id="keywordChips" class="flex flex-wrap gap-1.5">
+                </div>
+            </div>
+        </section>
+
+        <!-- Model Answer Accordion -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <button onclick="toggleAnswer()" class="w-full px-5 py-4 text-left flex justify-between items-center bg-slate-50 hover:bg-slate-100 transition">
+                <span class="font-bold text-slate-800 text-sm sm:text-base">📖 모범 답안 및 암기 팁 확인하기</span>
+                <span id="answerArrow" class="text-slate-500 font-bold">▼</span>
+            </button>
+
+            <div id="answerPanel" class="hidden p-5 border-t border-slate-200 space-y-4 text-sm leading-relaxed">
+                <div class="bg-amber-50 border-l-4 border-amber-400 p-3.5 rounded-r-xl">
+                    <div class="text-xs font-extrabold text-amber-800 mb-1">💡 두문자 · 수치 암기 공식</div>
+                    <div id="mnemonicText" class="font-bold text-amber-950"></div>
+                </div>
+
+                <div class="space-y-2.5 text-slate-800" id="modelAnswerBody">
+                </div>
+
+                <div class="bg-indigo-50 border border-indigo-100 p-3.5 rounded-xl">
+                    <div class="text-xs font-extrabold text-indigo-700 mb-1">🔥 면접관 예상 꼬리 질문</div>
+                    <div id="followUpText" class="font-semibold text-indigo-950"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bottom Prev/Next Controls -->
+        <div class="flex justify-between items-center py-2">
+            <button onclick="prevQuestion()" class="px-5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-bold text-slate-700 hover:bg-slate-50 shadow-sm">
+                ← 이전 문제
+            </button>
+            <button onclick="nextQuestion()" class="px-5 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-slate-800 shadow-sm">
+                다음 문제 →
+            </button>
+        </div>
+
+    </main>
+
+    <script>
+        let allQuestions = [];
+        let weakIds = JSON.parse(localStorage.getItem('osh_interview_weak')) || [];
+        let currentIndex = 0;
+        let blindMode = false;
+        let weakOnlyMode = false;
+
+        let timeLeft = 90;
+        let timerInterval = null;
+        let isTimerRunning = false;
+
+        let recognition = null;
+        let isRecording = false;
+        let finalTranscript = '';
+
+        async function init() {
+            setupSpeechRecognition();
+            document.getElementById('transcriptArea').addEventListener('input', evaluateKeywords);
+            await loadQuestionsFromJson();
+        }
+
+        async function loadQuestionsFromJson() {
+            try {
+                // 캐시 방지를 위해 타임스탬프 쿼리 추가
+                const response = await fetch(`./questions.json?v=${Date.now()}`);
+                if (!response.ok) throw new Error('questions.json 파일을 불러올 수 없습니다.');
+                allQuestions = await response.json();
+                document.getElementById('totalBadge').textContent = `총 ${allQuestions.length}문항`;
+                populateEpisodeFilter();
+                renderQuestionSelect();
+                loadQuestion(0);
+            } catch (err) {
+                document.getElementById('questionText').innerHTML =
+                    `<span class="text-rose-600 text-sm">데이터 로딩 오류: ${err.message}<br>GitHub Pages 또는 로컬 웹서버 환경에서 실행해 주세요.</span>`;
+            }
+        }
+
+        function populateEpisodeFilter() {
+            const epSelect = document.getElementById('episodeFilter');
+            const episodes = [...new Set(allQuestions.map(q => q.episode).filter(Boolean))];
+            epSelect.innerHTML = '<option value="ALL">전체 편수</option>';
+            episodes.forEach(ep => {
+                const opt = document.createElement('option');
+                opt.value = ep;
+                opt.textContent = ep;
+                epSelect.appendChild(opt);
+            });
+        }
+
+        function getFilteredQuestions() {
+            const selectedEp = document.getElementById('episodeFilter').value;
+            let list = allQuestions;
+
+            if (selectedEp !== 'ALL') {
+                list = list.filter(q => q.episode === selectedEp);
+            }
+            if (weakOnlyMode) {
+                const weakFiltered = list.filter(q => weakIds.includes(q.id));
+                if (weakFiltered.length > 0) {
+                    list = weakFiltered;
+                }
+            }
+            return list;
+        }
+
+        function onFilterChange() {
+            currentIndex = 0;
+            renderQuestionSelect();
+            loadQuestion(0);
+        }
+
+        function renderQuestionSelect() {
+            const list = getFilteredQuestions();
+            const select = document.getElementById('questionSelect');
+            select.innerHTML = '';
+            list.forEach((q, idx) => {
+                const opt = document.createElement('option');
+                opt.value = idx;
+                const star = weakIds.includes(q.id) ? '★ ' : '';
+                opt.textContent = `${star}[${q.id}번] ${q.question.slice(0, 24)}...`;
+                select.appendChild(opt);
+            });
+            select.value = currentIndex;
+        }
+
+        function loadQuestion(idx) {
+            const list = getFilteredQuestions();
+            if (list.length === 0) return;
+            if (idx < 0) idx = list.length - 1;
+            if (idx >= list.length) idx = 0;
+            currentIndex = idx;
+
+            const q = list[currentIndex];
+            document.getElementById('questionSelect').value = currentIndex;
+            document.getElementById('progressBadge').textContent = `${currentIndex + 1} / ${list.length}`;
+            document.getElementById('episodeTag').textContent = q.episode || '기본';
+            document.getElementById('categoryTag').textContent = q.category;
+
+            updateQuestionVisibility();
+
+            const starBtn = document.getElementById('starBtn');
+            starBtn.className = weakIds.includes(q.id)
+                ? "text-xl text-amber-400 transition"
+                : "text-xl text-slate-300 hover:text-amber-400 transition";
+
+            document.getElementById('mnemonicText').textContent = q.mnemonic;
+            document.getElementById('modelAnswerBody').innerHTML = q.answer;
+            document.getElementById('followUpText').textContent = q.followUp;
+
+            document.getElementById('answerPanel').classList.add('hidden');
+            document.getElementById('answerArrow').textContent = '▼';
+            clearTranscript();
+            resetTimer();
+        }
+
+        function updateQuestionVisibility() {
+            const list = getFilteredQuestions();
+            const q = list[currentIndex];
+            const qText = document.getElementById('questionText');
+            if (blindMode) {
+                qText.innerHTML = '<span class="text-indigo-600 text-base font-semibold">🎧 블라인드 모드 실행 중 — 상단의 [질문 듣기] 버튼을 눌러 청각으로만 문제를 확인하세요.</span>';
+            } else {
+                qText.textContent = `Q${q.id}. ${q.question}`;
+            }
+        }
+
+        function toggleBlindMode() {
+            blindMode = !blindMode;
+            const btn = document.getElementById('blindBtn');
+            btn.textContent = blindMode ? '블라인드: ON' : '블라인드: OFF';
+            btn.className = blindMode
+                ? 'text-xs bg-amber-500 text-slate-900 px-2.5 py-1.5 rounded-lg font-bold transition'
+                : 'text-xs bg-indigo-600 hover:bg-indigo-500 px-2.5 py-1.5 rounded-lg font-medium transition';
+            updateQuestionVisibility();
+        }
+
+        function toggleWeakMark() {
+            const list = getFilteredQuestions();
+            const q = list[currentIndex];
+            if (weakIds.includes(q.id)) {
+                weakIds = weakIds.filter(id => id !== q.id);
+            } else {
+                weakIds.push(q.id);
+            }
+            localStorage.setItem('osh_interview_weak', JSON.stringify(weakIds));
+            renderQuestionSelect();
+            loadQuestion(currentIndex);
+        }
+
+        function toggleWeakOnly() {
+            if (!weakOnlyMode && weakIds.length === 0) {
+                alert('별표(★)로 표시한 취약 문제가 아직 없습니다.');
+                return;
+            }
+            weakOnlyMode = !weakOnlyMode;
+            const btn = document.getElementById('weakFilterBtn');
+            btn.className = weakOnlyMode
+                ? 'bg-amber-400 text-slate-900 px-2.5 py-1.5 rounded-lg font-bold'
+                : 'bg-slate-100 text-slate-600 px-2.5 py-1.5 rounded-lg hover:bg-amber-100';
+            currentIndex = 0;
+            renderQuestionSelect();
+            loadQuestion(0);
+        }
+
+        function selectQuestion(val) {
+            loadQuestion(parseInt(val, 10));
+        }
+
+        function prevQuestion() {
+            loadQuestion(currentIndex - 1);
+        }
+
+        function nextQuestion() {
+            loadQuestion(currentIndex + 1);
+        }
+
+        function randomQuestion() {
+            const list = getFilteredQuestions();
+            if (list.length <= 1) return;
+            let rand;
+            do {
+                rand = Math.floor(Math.random() * list.length);
+            } while (rand === currentIndex);
+            loadQuestion(rand);
+        }
+
+        function speakQuestion() {
+            if (!('speechSynthesis' in window)) {
+                alert('이 브라우저는 음성 출력(TTS)을 지원하지 않습니다.');
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const list = getFilteredQuestions();
+            const q = list[currentIndex];
+            const utterance = new SpeechSynthesisUtterance(q.question);
+            utterance.lang = 'ko-KR';
+            utterance.rate = 1.0;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function updateTimerDisplay() {
+            const m = String(Math.floor(timeLeft / 60)).padStart(2, '0');
+            const s = String(timeLeft % 60).padStart(2, '0');
+            const display = document.getElementById('timerDisplay');
+            display.textContent = `${m}:${s}`;
+            if (timeLeft <= 15) {
+                display.classList.remove('bg-slate-900');
+                display.classList.add('bg-rose-600');
+            } else {
+                display.classList.remove('bg-rose-600');
+                display.classList.add('bg-slate-900');
+            }
+        }
+
+        function toggleTimer() {
+            const btn = document.getElementById('timerBtn');
+            if (isTimerRunning) {
+                clearInterval(timerInterval);
+                isTimerRunning = false;
+                btn.textContent = '타이머 재개';
+            } else {
+                isTimerRunning = true;
+                btn.textContent = '일시정지';
+                timerInterval = setInterval(() => {
+                    if (timeLeft > 0) {
+                        timeLeft--;
+                        updateTimerDisplay();
+                    } else {
+                        clearInterval(timerInterval);
+                        isTimerRunning = false;
+                        btn.textContent = '시간 종료';
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+            timeLeft = 90;
+            document.getElementById('timerBtn').textContent = '타이머 시작';
+            updateTimerDisplay();
+        }
+
+        function setupSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) return;
+
+            recognition = new SpeechRecognition();
+            recognition.lang = 'ko-KR';
+            recognition.continuous = true;
+            recognition.interimResults = true;
+
+            recognition.onresult = (event) => {
+                let interim = '';
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    if (event.results[i].isFinal) {
+                        finalTranscript += event.results[i][0].transcript + ' ';
+                    } else {
+                        interim += event.results[i][0].transcript;
+                    }
+                }
+                document.getElementById('transcriptArea').value = finalTranscript + interim;
+                evaluateKeywords();
+            };
+
+            recognition.onend = () => {
+                if (isRecording) {
+                    try { recognition.start(); } catch (e) {}
+                }
+            };
+        }
+
+        function toggleRecording() {
+            if (!recognition) {
+                alert('현재 브라우저에서는 음성 인식이 지원되지 않습니다. 크롬(Chrome) 또는 엣지(Edge) 브라우저를 이용해 주세요.');
+                return;
+            }
+            const btn = document.getElementById('recordBtn');
+            const btnText = document.getElementById('recordBtnText');
+
+            if (isRecording) {
+                isRecording = false;
+                recognition.stop();
+                btn.classList.remove('pulse-ring', 'bg-slate-800');
+                btn.classList.add('bg-rose-600');
+                btnText.textContent = '구술 답변 시작';
+            } else {
+                isRecording = true;
+                finalTranscript = document.getElementById('transcriptArea').value;
+                if (finalTranscript && !finalTranscript.endsWith(' ')) finalTranscript += ' ';
+                recognition.start();
+                btn.classList.remove('bg-rose-600');
+                btn.classList.add('pulse-ring', 'bg-slate-800');
+                btnText.textContent = '답변 종료 (인식 중...)';
+                if (!isTimerRunning) toggleTimer();
+            }
+        }
+
+        function clearTranscript() {
+            finalTranscript = '';
+            document.getElementById('transcriptArea').value = '';
+            evaluateKeywords();
+        }
+
+        function evaluateKeywords() {
+            const list = getFilteredQuestions();
+            if (list.length === 0) return;
+            const q = list[currentIndex];
+            const userText = document.getElementById('transcriptArea').value.toLowerCase().replace(/\s+/g, '');
+
+            let matchedCount = 0;
+            const chipsContainer = document.getElementById('keywordChips');
+            chipsContainer.innerHTML = '';
+
+            q.keywords.forEach(kw => {
+                const cleanKw = kw.toLowerCase().replace(/\s+/g, '');
+                const isMatched = userText.includes(cleanKw);
+                if (isMatched) matchedCount++;
+
+                const chip = document.createElement('span');
+                chip.className = isMatched
+                    ? 'text-xs font-bold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-300'
+                    : 'text-xs font-medium px-2.5 py-1 rounded-md bg-slate-100 text-slate-500 border border-slate-200';
+                chip.textContent = (isMatched ? '✓ ' : '') + kw;
+                chipsContainer.appendChild(chip);
+            });
+
+            const pct = Math.round((matchedCount / q.keywords.length) * 100);
+            document.getElementById('scoreText').textContent = `${matchedCount} / ${q.keywords.length} (${pct}%)`;
+        }
+
+        function toggleAnswer() {
+            const panel = document.getElementById('answerPanel');
+            const arrow = document.getElementById('answerArrow');
+            const isHidden = panel.classList.contains('hidden');
+            if (isHidden) {
+                panel.classList.remove('hidden');
+                arrow.textContent = '▲';
+            } else {
+                panel.classList.add('hidden');
+                arrow.textContent = '▼';
+            }
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
