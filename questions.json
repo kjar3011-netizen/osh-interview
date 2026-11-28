@@ -1,6 +1,4 @@
-import json
-
-q_1_to_20 = [
+[
   {
     "id": 1,
     "episode": "1편",
@@ -200,10 +198,7 @@ q_1_to_20 = [
     "mnemonic": "LOD = 3σ / LOQ = 10σ (LOQ = 3.3 × LOD) / C < LOD(ND), LOD ≤ C < LOQ(Trace)",
     "answer": "<b>[가. 개요]</b> 기기분석 결과의 신뢰도 확보를 위해 설정하는 정성·정량 한계 기준입니다.<br><b>[나. 본문]</b><br>1. <b>검출한계(LOD):</b> 공시료 신호와 구별해 물질 존재 유무를 판단할 수 있는 최소 농도. 공시료 표준편차(σ)의 <b>3배(3σ)</b><br>2. <b>정량한계(LOQ):</b> 신뢰성 있게 수치로 정량할 수 있는 최소 농도. 표준편차(σ)의 <b>10배(10σ)</b>이며 <b>LOQ ≒ 3.3 × LOD</b> 관계 성립<br>3. <b>판정 기준:</b> ① <b>불검출(ND):</b> C < LOD ② <b>미량농도(Trace):</b> LOD ≤ C < LOQ ③ <b>정량 보고:</b> C ≥ LOQ",
     "followUp": "작업환경측정 결과 불검출(ND)로 판정된 경우, 노출수준 통계처리(대푯값 산출) 시 일반적으로 검출한계의 몇 분의 1 값을 대입하여 계산합니까? (답: LOD의 1/2 값)"
-  }
-]
-
-q_21_to_30 = [
+  },
   {
     "id": 21,
     "episode": "3편",
@@ -305,10 +300,3 @@ q_21_to_30 = [
     "followUp": "표면공급식 잠수작업에서 수심 10m마다 증가하는 수압(게이지압)은 약 몇 kg/cm²(또는 기압)입니까? (답: 약 1 kg/cm², 즉 1기압 증가)"
   }
 ]
-
-all_questions = q_1_to_20 + q_21_to_30
-
-with open("questions.json", "w", encoding="utf-8") as f:
-    json.dump(all_questions, f, ensure_ascii=False, indent=2)
-
-print(f"Total questions saved: {len(all_questions)}")
